@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+
+{% block title %}Генератор Дизайн-Промптов{% endblock %}
+
+{% block content %}
+<h1 class="text-center mb-4">
+    <i class="bi bi-palette-fill text-primary"></i>
+    Генератор Дизайн-Промптов
+</h1>
+
+<!-- Step Indicator -->
+<div class="step-indicator">
+    <div class="step active" id="step1-indicator">
+        <div class="step-number">1</div>
+        <div class="step-label">Описание</div>
+    </div>
+    <div class="step" id="step2-indicator">
+        <div class="step-number">2</div>
+        <div class="step-label">ТЗ</div>
+    </div>
+    <div class="step" id="step3-indicator">
+        <div class="step-number">3</div>
+        <div class="step-label">Изображение</div>
+    </div>
+    <div class="step" id="step4-indicator">
+        <div class="step-number">4</div>
+        <div class="step-label">Промпт</div>
+    </div>
+    <div class="step" id="step5-indicator">
+        <div class="step-number">5</div>
+        <div class="step-label">Результат</div>
+    </div>
+</div>
+
+<!-- Step 1: Description -->
+<div class="wizard-step active" id="step1">
+    <h3><i class="bi bi-pencil-square"></i> Шаг 1: Описание идеи</h3>
+    <p class="text-muted">Опишите вашу идею интерфейса или продукта</p>
+    
+    <div class="mb-3">
+        <textarea class="form-control" id="description" rows="5" placeholder="Например: Мобильное приложение для доставки еды с каталогом ресторанов, системой отзывов и программой лояльности..."></textarea>
+    </div>
+    
+    <button class="btn btn-primary" onclick="generateTZ()">
+        <span class="loading-spinner spinner-border spinner-border-sm me-2"></span>
+        Сформировать ТЗ <i class="bi bi-arrow-right"></i>
+    </button>
+</div>
+
+<!-- Step 2: TZ -->
+<div class="wizard-step" id="step2">
+    <h3><i class="bi bi-file-text"></i> Шаг 2: Техническое задание</h3>
+    
+    <div class="result-box" id="tz-result">
+        <p class="text-muted">Загрузка...</p>
+    </div>
+    
+    <div id="clarifying-questions" class="mb-3"></div>
+    
+    <button class="btn btn-secondary me-2" onclick="prevStep(1)">
+        <i class="bi bi-arrow-left"></i> Назад
+    </button>
+    <button class="btn btn-primary" onclick="nextStep(3)">
+        Далее <i class="bi bi-arrow-right"></i>
+    </button>
+</div>
+
+<!-- Step 3: Image Upload (Optional) -->
+<div class="wizard-step" id="step3">
+    <h3><i class="bi bi-image"></i> Шаг 3: Загрузка референса (опционально)</h3>
+    <p class="text-muted">Загрузите скриншот или референс для анализа стиля</p>
+    
+    <div class="mb-3">
+        <input type="file" class="form-control" id="image-upload" accept="image/*">
+    </div>
+    
+    <div id="image-preview-container"></div>
+    
+    <button class="btn btn-secondary me-2" onclick="prevStep(2)">
+        <i class="bi bi-arrow-left"></i> Назад
+    </button>
+    <button class="btn btn-primary" onclick="analyzeImage()">
+        <span class="loading-spinner spinner-border spinner-border-sm me-2"></span>
+        Анализировать <i class="bi bi-arrow-right"></i>
+    </button>
+    <button class="btn btn-outline-primary ms-2" onclick="skipImageAnalysis()">
+        Пропустить <i class="bi bi-arrow-right"></i>
+    </button>
+</div>
+
+<!-- Step 4: Final Prompt -->
+<div class="wizard-step" id="step4">
+    <h3><i class="bi bi-magic"></i> Шаг 4: Финальный промпт</h3>
+    
+    <div class="result-box">
+        <textarea class="form-control" id="final-prompt" rows="8"></textarea>
+    </div>
+    
+    <button class="btn btn-secondary me-2" onclick="prevStep(3)">
+        <i class="bi bi-arrow-left"></i> Назад
+    </button>
+    <button class="btn btn-success" onclick="showGenerateOptions()">
+        <i class="bi bi-images"></i> Сгенерировать UI-макет
+    </button>
+</div>
+
+<!-- Step 5: Generate Options -->
+<div class="wizard-step" id="step5">
+    <h3><i class="bi bi-images"></i> Шаг 5: Генерация UI-макета</h3>
+    
+    <div class="mb-3">
+        <label class="form-label">Выберите тип интерфейса:</label>
+        <select class="form-select" id="ui-type">
+            <option value="mobile_app">Мобильное приложение</option>
+            <option value="web_app">Веб-приложение</option>
+            <option value="dashboard">Дашборд</option>
+            <option value="landing">Лендинг</option>
+        </select>
+    </div>
+    
+    <button class="btn btn-secondary me-2" onclick="prevStep(4)">
+        <i class="bi bi-arrow-left"></i> Назад
+    </button>
+    <button class="btn btn-primary btn-lg" onclick="generateImage()">
+        <span class="loading-spinner spinner-border spinner-border-sm me-2"></span>
+        <i class="bi bi-magic"></i> Сгенерировать макет
+    </button>
+</div>
+
+<!-- Result Section -->
+<div class="wizard-step" id="result-section">
+    <h3><i class="bi bi-check-circle-fill text-success"></i> Результат</h3>
+    
+    <div id="generated-images"></div>
+    
+    <div class="mt-4">
+        <button class="btn btn-secondary me-2" onclick="location.reload()">
+            <i class="bi bi-plus-circle"></i> Новый проект
+        </button>
+        <a href="/history" class="btn btn-outline-primary">
+            <i class="bi bi-clock-history"></i> История
+        </a>
+    </div>
+</div>
+
+<!-- Feedback Modal -->
+<div class="modal fade" id="feedbackModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ваш фидбэк</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <textarea class="form-control" id="feedback-text" rows="4" placeholder="Что вам понравилось или не понравилось?"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" onclick="submitFeedback()">Отправить</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentStep = 1;
+let tzData = {};
+let visionAnalysis = null;
+let imagePath = null;
+let finalPrompt = '';
+let userInput = '';
+
+function showStep(step) {
+    document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
+    document.getElementById(`step${step}`).classList.add('active');
+    
+    for (let i = 1; i <= 5; i++) {
+        const indicator = document.getElementById(`step${i}-indicator`);
+        indicator.classList.remove('active', 'completed');
+        if (i < step) indicator.classList.add('completed');
+        if (i === step) indicator.classList.add('active');
+    }
+    currentStep = step;
+}
+
+function nextStep(step) {
+    showStep(step);
+}
+
+function prevStep(step) {
+    showStep(step);
+}
+
+async function generateTZ() {
+    const description = document.getElementById('description').value;
+    if (!description) {
+        alert('Введите описание!');
+        return;
+    }
+    
+    userInput = description;
+    showLoading(true);
+    
+    try {
+        const response = await fetch('/api/generate-tz', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({description})
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            tzData = data.tz;
+            document.getElementById('tz-result').innerHTML = `
+                <h5>Предварительное ТЗ:</h5>
+                <p>${data.tz.preliminary_tz.replace(/\n/g, '<br>')}</p>
+            `;
+            
+            if (data.tz.clarifying_questions && data.tz.clarifying_questions.length > 0) {
+                let questionsHtml = '<h6 class="mt-3">Уточняющие вопросы:</h6><ul>';
+                data.tz.clarifying_questions.forEach((q, i) => {
+                    questionsHtml += `<li>${q}</li>`;
+                });
+                questionsHtml += '</ul>';
+                document.getElementById('clarifying-questions').innerHTML = questionsHtml;
+            }
+            
+            nextStep(2);
+        } else {
+            alert('Ошибка: ' + data.error);
+        }
+    } catch (error) {
+        alert('Ошибка: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+async function analyzeImage() {
+    const fileInput = document.getElementById('image-upload');
+    if (!fileInput.files[0]) {
+        alert('Выберите файл!');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('image', fileInput.files[0]);
+    formData.append('session_id', Date.now());
+    
+    showLoading(true);
+    
+    try {
+        const response = await fetch('/api/analyze-image', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            visionAnalysis = data.analysis;
+            imagePath = data.image_path;
+            
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('image-preview-container').innerHTML = `
+                    <img src="${e.target.result}" class="image-preview mt-3">
+                    <div class="result-box mt-3">
+                        <h6>Анализ стиля:</h6>
+                        <p>${data.analysis.replace(/\n/g, '<br>')}</p>
+                    </div>
+                `;
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+            
+            setTimeout(() => generateFinalPrompt(), 1000);
+        } else {
+            alert('Ошибка: ' + data.error);
+        }
+    } catch (error) {
+        alert('Ошибка: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function skipImageAnalysis() {
+    generateFinalPrompt();
+}
+
+async function generateFinalPrompt() {
+    showLoading(true);
+    
+    try {
+        const response = await fetch('/api/generate-prompt', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                tz_text: tzData.preliminary_tz,
+                vision_analysis: visionAnalysis
+            })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            finalPrompt = data.prompt;
+            document.getElementById('final-prompt').value = finalPrompt;
+            nextStep(4);
+        } else {
+            alert('Ошибка: ' + data.error);
+        }
+    } catch (error) {
+        alert('Ошибка: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function showGenerateOptions() {
+    nextStep(5);
+}
+
+async function generateImage() {
+    const uiType = document.getElementById('ui-type').value;
+    showLoading(true);
+    
+    try {
+        const response = await fetch('/api/generate-image', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                prompt: finalPrompt,
+                ui_type: uiType,
+                user_input: userInput,
+                tz_data: tzData,
+                vision_analysis: visionAnalysis,
+                image_path: imagePath
+            })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            let imagesHtml = '<div class="row">';
+            data.image_paths.forEach(path => {
+                const filename = path.split('\\').pop();
+                imagesHtml += `
+                    <div class="col-md-6 mb-3">
+                        <img src="/generated_images/${filename}" class="generated-image">
+                    </div>
+                `;
+            });
+            imagesHtml += '</div>';
+            
+            document.getElementById('generated-images').innerHTML = imagesHtml;
+            document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
+            document.getElementById('result-section').classList.add('active');
+        } else {
+            alert('Ошибка генерации: ' + data.error);
+        }
+    } catch (error) {
+        alert('Ошибка: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function showLoading(show) {
+    document.querySelectorAll('.loading-spinner').forEach(el => {
+        el.classList.toggle('show', show);
+    });
+}
+</script>
+{% endblock %}
